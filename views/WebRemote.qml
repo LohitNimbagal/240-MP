@@ -78,7 +78,8 @@ FocusScope {
 
     // Help text
     Text {
-        text: "Control 240-MP from a phone\non your home network"
+       text: webRemote.address !== "" ? "Open on your phone:\n" + webRemote.address
+                               : "Control 240-MP from a phone\non your home network"
         color: root.primaryColor
         font.family: root.globalFont
         font.pixelSize: root.sh * 0.0291667

@@ -6,12 +6,19 @@
 #include "AppCore.h"
 
 WebRemote::WebRemote(InputManager *inputManager, AppCore *appCore, QObject *parent)
-    : QObject(parent), m_inputManager(inputManager)
+    : QObject(parent), m_inputManager(inputManager), m_appCore(appCore)
 {
     m_token = QString::number(QRandomGenerator::system()->generate64(), 36);
     connect(&m_server, &QTcpServer::newConnection, this, &WebRemote::onNewConnection);
     connect(appCore, &AppCore::appSettingChanged, this, &WebRemote::onAppSettingChanged);
     setEnabled(appCore->get_setting(QString(), "web_remote").toString() == "On");
+
+}
+
+QString WebRemote::address() const {
+    if (!m_server.isListening())
+        return QString();
+    return "http://" + m_appCore->localIpAddress() + ":8765/" + m_token + "/";
 }
 
 void WebRemote::onAppSettingChanged(const QString &key, const QString &value) {
@@ -28,6 +35,8 @@ void WebRemote::setEnabled(bool enabled) {
         else
             qWarning("Remote: could not open port 8765");
     }
+
+    emit addressChanged();
 }
 
 void WebRemote::onNewConnection() {
