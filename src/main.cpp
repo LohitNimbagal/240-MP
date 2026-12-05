@@ -12,10 +12,6 @@
 #include <QTimer>
 #include <locale.h>
 #include <csignal>
-#include <QTcpServer>
-#include <QTcpSocket>
-#include <QKeyEvent>
-#include <QRandomGenerator>
 
 #include "AppCore.h"
 #include "modules/local_files/LocalFilesBackend.h"
@@ -31,6 +27,7 @@
 #include "input/InputManager.h"
 #include "input/IdleTracker.h"
 #include "update/UpdateManager.h"
+#include "remote/WebRemote.h"
 #include "util/ExecPath.h"
 #include "util/DisplayHandoff.h"
 #ifdef Q_OS_MAC
@@ -220,49 +217,9 @@ int main(int argc, char *argv[]) {
     // the QML focus item even when another window (mpv) holds OS focus.
     inputManager.setTargetWindow(qobject_cast<QQuickWindow *>(engine.rootObjects().first()));
 
-    QString token = QString::number(QRandomGenerator::system()->generate64(), 36);
-    qWarning("Remote: http://localhost:8765/%s/", qPrintable(token));
-
-    QTcpServer server;
-    QObject::connect(&server, &QTcpServer::newConnection, [&server, &inputManager, token]() {
-        QTcpSocket *client = server.nextPendingConnection();
-        QObject::connect(client, &QTcpSocket::readyRead, [client, &inputManager, token]() {
-            QByteArray request = client->readAll();
-
-            // "GET /up HTTP/1.1" split by spaces: the second piece is "/up"
-            QString path = QString::fromUtf8(request).section(' ', 1, 1);
-
-           QByteArray body = "ok";
-QString prefix = "/" + token + "/";
-if (!path.startsWith(prefix)) {
-    client->disconnectFromHost();   // wrong code: no reply
-    return;
-}
-QString action = path.mid(prefix.size());
-inputManager.pressRemoteAction(action);
-
-if (action.isEmpty()) {
-    body = R"html(<!doctype html>
-<meta name="viewport" content="width=device-width">
-<button onclick="fetch('up')">Up</button>
-<button onclick="fetch('down')">Down</button>
-<button onclick="fetch('left')">Left</button>
-<button onclick="fetch('right')">Right</button>
-
-<button onclick="fetch('back')">Back</button>
-<button onclick="fetch('select')">Select</button>
-<button onclick="fetch('playpause')">Play / Pause</button>
-
-
-)html";
-    }
-client->write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\nContent-Length: "
-              + QByteArray::number(body.size()) + "\r\n\r\n" + body);
-            client->disconnectFromHost();
-        });
-        QObject::connect(client, &QTcpSocket::disconnected, client, &QObject::deleteLater);
-    });
-    server.listen(QHostAddress::LocalHost, 8765);
+    WebRemote webRemote(&inputManager);
+    if (!webRemote.start(8765))
+        qWarning("Remote: could not open port 8765");
 
 #ifdef Q_OS_MAC
     if (QWindow *win = qobject_cast<QWindow *>(engine.rootObjects().first())) {
