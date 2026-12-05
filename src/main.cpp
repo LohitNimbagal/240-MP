@@ -230,7 +230,24 @@ int main(int argc, char *argv[]) {
             QString path = QString::fromUtf8(request).section(' ', 1, 1);
             inputManager.pressRemoteAction(path.mid(1));   // drop the "/"
 
-            client->write("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello");
+           QByteArray body = "ok";
+if (path == "/") {
+    body = R"html(<!doctype html>
+<meta name="viewport" content="width=device-width">
+<button onclick="fetch('/up')">Up</button>
+<button onclick="fetch('/down')">Down</button>
+<button onclick="fetch('/left')">Left</button>
+<button onclick="fetch('/right')">Right</button>
+
+<button onclick="fetch('/back')">Back</button>
+<button onclick="fetch('/select')">Select</button>
+<button onclick="fetch('/playpause')">Play / Pause</button>
+
+
+)html";
+    }
+client->write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\nContent-Length: "
+              + QByteArray::number(body.size()) + "\r\n\r\n" + body);
             client->disconnectFromHost();
         });
         QObject::connect(client, &QTcpSocket::disconnected, client, &QObject::deleteLater);
