@@ -15,6 +15,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QKeyEvent>
+#include <QRandomGenerator>
 
 #include "AppCore.h"
 #include "modules/local_files/LocalFilesBackend.h"
@@ -219,29 +220,38 @@ int main(int argc, char *argv[]) {
     // the QML focus item even when another window (mpv) holds OS focus.
     inputManager.setTargetWindow(qobject_cast<QQuickWindow *>(engine.rootObjects().first()));
 
+    QString token = QString::number(QRandomGenerator::system()->generate64(), 36);
+    qWarning("Remote: http://localhost:8765/%s/", qPrintable(token));
 
     QTcpServer server;
-    QObject::connect(&server, &QTcpServer::newConnection, [&server, &inputManager]() {
+    QObject::connect(&server, &QTcpServer::newConnection, [&server, &inputManager, token]() {
         QTcpSocket *client = server.nextPendingConnection();
-        QObject::connect(client, &QTcpSocket::readyRead, [client, &inputManager]() {
+        QObject::connect(client, &QTcpSocket::readyRead, [client, &inputManager, token]() {
             QByteArray request = client->readAll();
 
             // "GET /up HTTP/1.1" split by spaces: the second piece is "/up"
             QString path = QString::fromUtf8(request).section(' ', 1, 1);
-            inputManager.pressRemoteAction(path.mid(1));   // drop the "/"
 
            QByteArray body = "ok";
-if (path == "/") {
+QString prefix = "/" + token + "/";
+if (!path.startsWith(prefix)) {
+    client->disconnectFromHost();   // wrong code: no reply
+    return;
+}
+QString action = path.mid(prefix.size());
+inputManager.pressRemoteAction(action);
+
+if (action.isEmpty()) {
     body = R"html(<!doctype html>
 <meta name="viewport" content="width=device-width">
-<button onclick="fetch('/up')">Up</button>
-<button onclick="fetch('/down')">Down</button>
-<button onclick="fetch('/left')">Left</button>
-<button onclick="fetch('/right')">Right</button>
+<button onclick="fetch('up')">Up</button>
+<button onclick="fetch('down')">Down</button>
+<button onclick="fetch('left')">Left</button>
+<button onclick="fetch('right')">Right</button>
 
-<button onclick="fetch('/back')">Back</button>
-<button onclick="fetch('/select')">Select</button>
-<button onclick="fetch('/playpause')">Play / Pause</button>
+<button onclick="fetch('back')">Back</button>
+<button onclick="fetch('select')">Select</button>
+<button onclick="fetch('playpause')">Play / Pause</button>
 
 
 )html";
