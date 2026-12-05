@@ -12,6 +12,9 @@
 #include <QTimer>
 #include <locale.h>
 #include <csignal>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QKeyEvent>
 
 #include "AppCore.h"
 #include "modules/local_files/LocalFilesBackend.h"
@@ -215,6 +218,31 @@ int main(int argc, char *argv[]) {
     // Gamepad key events are posted straight to the root window so they reach
     // the QML focus item even when another window (mpv) holds OS focus.
     inputManager.setTargetWindow(qobject_cast<QQuickWindow *>(engine.rootObjects().first()));
+
+
+    QTcpServer server;
+    QObject::connect(&server, &QTcpServer::newConnection, [&server, &engine]() {
+      QTcpSocket *client = server.nextPendingConnection();
+      QObject::connect(client, &QTcpSocket::readyRead, [client, &engine]() {
+       QByteArray request = client->readAll();
+
+int key = 0;
+if (request.startsWith("GET /up "))
+    key = Qt::Key_Up;
+else if (request.startsWith("GET /down "))
+    key = Qt::Key_Down;
+
+if (key != 0) {
+    QObject *window = engine.rootObjects().first();
+    QCoreApplication::postEvent(window, new QKeyEvent(QEvent::KeyPress, key, Qt::NoModifier));
+    QCoreApplication::postEvent(window, new QKeyEvent(QEvent::KeyRelease, key, Qt::NoModifier));
+}
+        client->write("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello");
+        client->disconnectFromHost();
+      });
+      QObject::connect(client, &QTcpSocket::disconnected, client, &QObject::deleteLater);
+    });
+    server.listen(QHostAddress::LocalHost, 8765);
 
 #ifdef Q_OS_MAC
     if (QWindow *win = qobject_cast<QWindow *>(engine.rootObjects().first())) {
