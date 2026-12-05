@@ -221,26 +221,19 @@ int main(int argc, char *argv[]) {
 
 
     QTcpServer server;
-    QObject::connect(&server, &QTcpServer::newConnection, [&server, &engine]() {
-      QTcpSocket *client = server.nextPendingConnection();
-      QObject::connect(client, &QTcpSocket::readyRead, [client, &engine]() {
-       QByteArray request = client->readAll();
+    QObject::connect(&server, &QTcpServer::newConnection, [&server, &inputManager]() {
+        QTcpSocket *client = server.nextPendingConnection();
+        QObject::connect(client, &QTcpSocket::readyRead, [client, &inputManager]() {
+            QByteArray request = client->readAll();
 
-int key = 0;
-if (request.startsWith("GET /up "))
-    key = Qt::Key_Up;
-else if (request.startsWith("GET /down "))
-    key = Qt::Key_Down;
+            // "GET /up HTTP/1.1" split by spaces: the second piece is "/up"
+            QString path = QString::fromUtf8(request).section(' ', 1, 1);
+            inputManager.pressRemoteAction(path.mid(1));   // drop the "/"
 
-if (key != 0) {
-    QObject *window = engine.rootObjects().first();
-    QCoreApplication::postEvent(window, new QKeyEvent(QEvent::KeyPress, key, Qt::NoModifier));
-    QCoreApplication::postEvent(window, new QKeyEvent(QEvent::KeyRelease, key, Qt::NoModifier));
-}
-        client->write("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello");
-        client->disconnectFromHost();
-      });
-      QObject::connect(client, &QTcpSocket::disconnected, client, &QObject::deleteLater);
+            client->write("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello");
+            client->disconnectFromHost();
+        });
+        QObject::connect(client, &QTcpSocket::disconnected, client, &QObject::deleteLater);
     });
     server.listen(QHostAddress::LocalHost, 8765);
 

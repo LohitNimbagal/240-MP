@@ -56,6 +56,7 @@ public:
     // default key). Synthesized gamepad key events keep flowing to QML so a
     // pad's Back button can still cancel the overlay.
     Q_INVOKABLE void setRemapCapture(bool active);
+    void pressRemoteAction(const QString &name);
 
 signals:
     void gamepadConnectedChanged();

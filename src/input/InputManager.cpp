@@ -627,6 +627,17 @@ void InputManager::pressAction(Action a) {
     beginPress(a);
 }
 
+void InputManager::pressRemoteAction(const QString &name) {
+    bool ok = false;
+    Action a = actionFromString(name, &ok);
+    if (!ok || a == Action::None)
+        return;                 // unknown path: do nothing
+
+    deliverPress(a, false);     // handles focused and unfocused
+    if (windowActive())
+        postKey(qtKeyForAction(a), QEvent::KeyRelease, false);
+}
+
 // Deliver a press and arm the held-direction auto-repeat. Shared by gamepad
 // buttons/axes and remapped consumer-control/mouse inputs — the evdev path
 // filters out autorepeat (and many remotes never send it), so a held direction
