@@ -8,7 +8,12 @@
 WebRemote::WebRemote(InputManager *inputManager, AppCore *appCore, QObject *parent)
     : QObject(parent), m_inputManager(inputManager), m_appCore(appCore)
 {
-    m_token = QString::number(QRandomGenerator::system()->generate64(), 36);
+    m_token = m_appCore->get_setting(QString(), "web_remote_token").toString();
+    if (m_token.isEmpty()) {
+        m_token = QString::number(QRandomGenerator::system()->generate64(), 36);
+        m_appCore->save_setting(QString(), "web_remote_token", m_token);
+    }
+
     connect(&m_server, &QTcpServer::newConnection, this, &WebRemote::onNewConnection);
     connect(appCore, &AppCore::appSettingChanged, this, &WebRemote::onAppSettingChanged);
     setEnabled(appCore->get_setting(QString(), "web_remote").toString() == "On");
