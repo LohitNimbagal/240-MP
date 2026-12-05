@@ -1,20 +1,33 @@
-#include "remote/WebRemote.h"
-#include "input/InputManager.h"
 #include <QRandomGenerator>
 #include <QTcpSocket>
 
-WebRemote::WebRemote(InputManager *inputManager, QObject *parent)
+#include "remote/WebRemote.h"
+#include "input/InputManager.h"
+#include "AppCore.h"
+
+WebRemote::WebRemote(InputManager *inputManager, AppCore *appCore, QObject *parent)
     : QObject(parent), m_inputManager(inputManager)
 {
     m_token = QString::number(QRandomGenerator::system()->generate64(), 36);
     connect(&m_server, &QTcpServer::newConnection, this, &WebRemote::onNewConnection);
+    connect(appCore, &AppCore::appSettingChanged, this, &WebRemote::onAppSettingChanged);
+    setEnabled(appCore->get_setting(QString(), "web_remote").toString() == "On");
 }
 
-bool WebRemote::start(quint16 port) {
-    if (!m_server.listen(QHostAddress::AnyIPv4, port))
-        return false;
-    qWarning("Remote: http://localhost:%d/%s/", port, qPrintable(m_token));
-    return true;
+void WebRemote::onAppSettingChanged(const QString &key, const QString &value) {
+    if (key == "web_remote")
+        setEnabled(value == "On");
+}
+
+void WebRemote::setEnabled(bool enabled) {
+    if (!enabled) {
+        m_server.close();
+    } else if (!m_server.isListening()) {
+        if (m_server.listen(QHostAddress::AnyIPv4, 8765))
+            qWarning("Remote: http://localhost:8765/%s/", qPrintable(m_token));
+        else
+            qWarning("Remote: could not open port 8765");
+    }
 }
 
 void WebRemote::onNewConnection() {

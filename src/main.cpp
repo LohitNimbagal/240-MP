@@ -217,9 +217,7 @@ int main(int argc, char *argv[]) {
     // the QML focus item even when another window (mpv) holds OS focus.
     inputManager.setTargetWindow(qobject_cast<QQuickWindow *>(engine.rootObjects().first()));
 
-    WebRemote webRemote(&inputManager);
-    if (!webRemote.start(8765))
-        qWarning("Remote: could not open port 8765");
+    WebRemote webRemote(&inputManager, &appCore);
 
 #ifdef Q_OS_MAC
     if (QWindow *win = qobject_cast<QWindow *>(engine.rootObjects().first())) {
