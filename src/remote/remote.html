@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>240-MP Remote</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#101018">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:#101018;overflow:auto}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;background:#101018;color:#eee;font:18px monospace}
+main{width:100%;max-width:420px;padding:24px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;text-align:center;letter-spacing:4px}
+p{margin:0;text-align:center;color:#999}
+#msg{color:#ffb454;min-height:1.4em}
+input,button{font:inherit;color:inherit;border:2px solid #444;border-radius:12px;background:#1d1d2a;padding:16px}
+input{width:100%;text-align:center;letter-spacing:2px}
+button{touch-action:manipulation;user-select:none}
+button:active{background:#3a3a55}
+form,#remote{display:flex;flex-direction:column;gap:16px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:88px;gap:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row button{height:72px}
+.link{border:0;background:none;color:#999;text-decoration:underline}
+</style>
+<main>
+  <h1>240-MP</h1>
+  <p id="msg" role="status"></p>
+
+  <form id="pair" hidden>
+    <p>Enter the pairing code shown on your TV<br>(Settings &gt; Network Remote)</p>
+    <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="pairing code" aria-label="Pairing code">
+    <button>Connect</button>
+  </form>
+
+  <div id="remote" hidden>
+    <div class="pad">
+      <span></span><button data-a="up" aria-label="Up">&#9650;</button><span></span>
+      <button data-a="left" aria-label="Left">&#9664;&#xFE0E;</button><button data-a="select">OK</button><button data-a="right" aria-label="Right">&#9654;&#xFE0E;</button>
+      <span></span><button data-a="down" aria-label="Down">&#9660;</button><span></span>
+    </div>
+    <div class="row">
+      <button data-a="back">Back</button>
+      <button data-a="playpause">Play / Pause</button>
+    </div>
+    <button class="link" id="full" hidden>Full screen</button>
+    <button class="link" id="forget">Disconnect this phone</button>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = "240mp-code";
+let code = localStorage.getItem(KEY) || "";
+
+function show(paired, message) {
+  $("pair").hidden = paired;
+  $("remote").hidden = !paired;
+  $("msg").textContent = message || "";
+}
+
+// Returns "ok", "wrong" (the TV rejected the code) or "offline"
+async function send(action) {
+  try {
+    const r = await fetch("/" + encodeURIComponent(code) + "/" + action,
+                          { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    if (r.status === 401) return "wrong";
+    return r.ok ? "ok" : "offline";
+  } catch (e) {
+    return "offline";
+  }
+}
+
+function forget(message) {
+  code = "";
+  localStorage.removeItem(KEY);
+  $("code").value = "";
+  show(false, message);
+}
+
+const OFFLINE = "Can't reach the TV. Check the Wi-Fi and that Network Remote is on.";
+
+async function connect() {
+  const result = await send("ping");
+  if (result === "ok") {
+    localStorage.setItem(KEY, code);
+    show(true);
+  } else if (result === "wrong") {
+    forget("That code didn't match. Check the TV and try again.");
+  } else {
+    show(false, OFFLINE);
+  }
+}
+
+$("pair").onsubmit = e => {
+  e.preventDefault();
+  code = $("code").value.replace(/\s/g, "").toLowerCase();
+  if (!code) return show(false, "Enter the code first.");
+  show(false, "Connecting...");
+  connect();
+};
+
+document.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+  if (navigator.vibrate) navigator.vibrate(15);
+  const result = await send(b.dataset.a);
+  if (result === "wrong") forget("The code has changed. Enter the new one.");
+  else show(true, result === "ok" ? "" : OFFLINE);
+});
+
+$("forget").onclick = () => forget();
+
+// Browsers only allow full screen after a tap. iPhone Safari has no support,
+// so the button stays hidden there (use Add to Home Screen instead).
+const root = document.documentElement;
+if (root.requestFullscreen) {
+  $("full").hidden = false;
+  $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen()
+                                                       : root.requestFullscreen();
+  document.onfullscreenchange = () =>
+    $("full").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
+}
+
+if (code) { $("code").value = code; connect(); } else show(false);
+</script>

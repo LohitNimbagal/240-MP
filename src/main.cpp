@@ -27,7 +27,7 @@
 #include "input/InputManager.h"
 #include "input/IdleTracker.h"
 #include "update/UpdateManager.h"
-#include "remote/WebRemote.h"
+#include "remote/NetworkRemote.h"
 #include "util/ExecPath.h"
 #include "util/DisplayHandoff.h"
 #ifdef Q_OS_MAC
@@ -162,7 +162,7 @@ int main(int argc, char *argv[]) {
     ScriptsBackend      scriptsBackend(appRoot, dataRoot, &displayHandoff);
     MpvController       mpvController(appRoot, dataRoot, &appCore, &displayHandoff);
     InputManager        inputManager(dataRoot, &appCore);
-    WebRemote webRemote(&inputManager, &appCore);
+    NetworkRemote networkRemote(&inputManager, &appCore);
     IdleTracker         idleTracker(60);   // disabled until Main.qml applies the saved setting
     UpdateManager       updateManager(appRoot, dataRoot);
 
@@ -194,7 +194,7 @@ int main(int argc, char *argv[]) {
     ctx->setContextProperty("mpvController", &mpvController);
     ctx->setContextProperty("inputManager",  &inputManager);
     ctx->setContextProperty("updateManager", &updateManager);
-    ctx->setContextProperty("webRemote", &webRemote);
+    ctx->setContextProperty("networkRemote", &networkRemote);
 #ifdef Q_OS_MAC
     // Target display geometry in Qt coordinates (top-left origin), so the QML
     // Window bindings position onto the chosen screen. The native fullscreen

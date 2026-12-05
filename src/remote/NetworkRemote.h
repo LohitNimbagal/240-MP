@@ -5,14 +5,17 @@
 class InputManager;
 class AppCore;
 
-class WebRemote : public QObject {
+class NetworkRemote : public QObject {
     Q_OBJECT
 
     Q_PROPERTY(QString address READ address NOTIFY addressChanged)
+    Q_PROPERTY(QString code READ code NOTIFY addressChanged)
 
 public:
-    explicit WebRemote(InputManager *inputManager, AppCore *appCore, QObject *parent = nullptr);
+    explicit NetworkRemote(InputManager *inputManager, AppCore *appCore, QObject *parent = nullptr);
     QString address() const;
+    QString code() const;
+    Q_INVOKABLE void newCode();
    
 
 

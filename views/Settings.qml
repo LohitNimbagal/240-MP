@@ -169,8 +169,8 @@ FocusScope {
         })
         items.push({
             type: "submenu",
-            key: "web_remote",
-            label: "Web Remote",
+            key: "network_remote",
+            label: "Network Remote",
             moduleId: ""
         })
         items.push({
@@ -322,8 +322,8 @@ FocusScope {
                     settingsRoot.navigateTo("views/Update.qml", {}, { currentIndex: settingsList.currentIndex })
                 else if (row.key === "remap_controls")
                     settingsRoot.navigateTo("views/RemapControls.qml", {}, { currentIndex: settingsList.currentIndex })
-                else if (row.key === "web_remote")
-                    settingsRoot.navigateTo("views/WebRemote.qml", {}, { currentIndex: settingsList.currentIndex })
+                else if (row.key === "network_remote")
+                    settingsRoot.navigateTo("views/NetworkRemote.qml", {}, { currentIndex: settingsList.currentIndex })
                 else
                     settingsRoot.navigateTo("views/ModuleSettings.qml", { moduleId: row.moduleId }, { currentIndex: settingsList.currentIndex })
             } else if (row && row.type === "quit") {

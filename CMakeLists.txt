@@ -71,11 +71,22 @@ add_executable(240mp
     src/input/InputManager.cpp
     src/input/IdleTracker.cpp
     src/update/UpdateManager.cpp
-    src/remote/WebRemote.cpp
+    src/remote/NetworkRemote.cpp
     $<$<BOOL:${APPLE}>:src/util/MacosUtils.mm>
 )
 
 target_compile_definitions(240mp PRIVATE APP_VERSION="${APP_VERSION}")
+
+# Phone page served by NetworkRemote, compiled into the binary
+qt_add_resources(240mp networkremote
+    PREFIX "/networkremote"
+    BASE src/remote
+    FILES
+        src/remote/remote.html
+        src/remote/manifest.webmanifest
+        src/remote/icon-192.png
+        src/remote/icon-512.png
+)
 
 target_link_libraries(240mp PRIVATE
     Qt6::Core
