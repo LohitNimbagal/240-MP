@@ -193,7 +193,7 @@ FocusScope {
 
         Text {
             text: row.selected === 1 ? "Disconnects devices using the current code"
-                                     : "Control 240-MP from devices\non your network"
+                                     : "Control 240-MP from devices\non your home Wi-Fi or network"
             color: root.primaryColor
             font.family: root.globalFont
             font.pixelSize: root.sh * 0.0291667
