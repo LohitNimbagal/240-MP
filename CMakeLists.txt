@@ -80,12 +80,14 @@ target_compile_definitions(240mp PRIVATE APP_VERSION="${APP_VERSION}")
 # Phone page served by NetworkRemote, compiled into the binary
 qt_add_resources(240mp networkremote
     PREFIX "/networkremote"
-    BASE src/remote
+    BASE src/remote/web
     FILES
-        src/remote/remote.html
-        src/remote/manifest.webmanifest
-        src/remote/icon-192.png
-        src/remote/icon-512.png
+        src/remote/web/remote.html
+        src/remote/web/remote.css
+        src/remote/web/remote.js
+        src/remote/web/manifest.webmanifest
+        src/remote/web/icon-192.png
+        src/remote/web/icon-512.png
 )
 
 target_link_libraries(240mp PRIVATE

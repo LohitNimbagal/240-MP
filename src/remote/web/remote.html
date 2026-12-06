@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>240-MP Remote</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/remote.css">
+<main>
+  <header>
+    <div class="title">
+      <h1>240-MP</h1>
+      <span class="status" id="status" data-state="idle" role="status">unpaired</span>
+    </div>
+    <button class="icon" id="full" aria-label="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button class="icon" id="menuButton" aria-label="Menu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <p id="msg" role="status"></p>
+
+  <form id="pair" hidden>
+    <div><h2>Pair with your TV</h2><p>On the TV, open Settings &gt; Network Remote.</p></div>
+    <div class="stack">
+      <label for="code">Pairing code</label>
+      <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Type the code">
+    </div>
+    <button class="default">Connect</button>
+  </form>
+
+  <section id="remote" hidden>
+    <div class="dpad">
+      <button class="up" data-a="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="left" data-a="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="ok" data-a="select">OK</button>
+      <button class="right" data-a="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="down" data-a="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+    <div class="row">
+      <button data-a="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h11a5 5 0 0 1 0 10"/></svg>Back</button>
+      <button data-a="playpause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l8 7-8 7zM17 5v14M21 5v14"/></svg>Play / Pause</button>
+    </div>
+  </section>
+
+  <section id="offline" hidden>
+    <div><h2>Can't reach the TV</h2><p>Check that you're on the same network and Network Remote is on.</p></div>
+    <div class="stack">
+      <button class="default" id="retry">Try again</button>
+      <button class="link" id="other">Use a different code</button>
+    </div>
+  </section>
+
+  <section id="menu" hidden>
+    <h2>Settings</h2>
+    <div class="stack">
+      <label id="themeLabel">Theme</label>
+      <div class="segmented" role="group" aria-labelledby="themeLabel">
+        <button data-mode="auto">Auto</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button>
+      </div>
+    </div>
+    <button class="danger" id="forget">Disconnect this phone</button>
+    <button class="link" id="close">Back to remote</button>
+  </section>
+
+  <section id="confirm" hidden>
+    <div class="stack" role="alertdialog" aria-labelledby="confirmTitle">
+      <div><h2 id="confirmTitle">Disconnect this phone?</h2><p>You'll need the pairing code to connect again.</p></div>
+      <div class="stack">
+        <button class="danger" id="yes">Disconnect</button>
+        <button class="link" id="no">Cancel</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/remote.js"></script>

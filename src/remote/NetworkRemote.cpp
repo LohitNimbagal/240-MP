@@ -1,4 +1,5 @@
 #include <QFile>
+#include <QHash>
 #include <QRandomGenerator>
 #include <QTcpSocket>
 #include <QTimer>
@@ -75,18 +76,21 @@ void NetworkRemote::onNewConnection() {
         QByteArray body = "ok";
         QByteArray type = "text/html; charset=utf-8";
 
-        if (path == "/") {
-            QFile page(":/networkremote/remote.html");
-            if (page.open(QIODevice::ReadOnly))
-                body = page.readAll();
-        } else if (path == "/manifest.webmanifest" || path == "/icon-192.png" || path == "/icon-512.png"
-                  ) {
-            // Fixed list of public files used by the page
-            QFile file(":/networkremote" + path);
+        // The only files served without the pairing code
+        static const QHash<QString, QByteArray> publicFiles {
+            { "/",                     "text/html; charset=utf-8" },
+            { "/remote.css",           "text/css; charset=utf-8" },
+            { "/remote.js",            "text/javascript; charset=utf-8" },
+            { "/manifest.webmanifest", "application/manifest+json" },
+            { "/icon-192.png",         "image/png" },
+            { "/icon-512.png",         "image/png" },
+        };
+
+        if (publicFiles.contains(path)) {
+            QFile file(":/networkremote" + (path == "/" ? QStringLiteral("/remote.html") : path));
             if (file.open(QIODevice::ReadOnly))
                 body = file.readAll();
-            type = path.endsWith(".png") ? "image/png"
-                                         : "application/manifest+json";
+            type = publicFiles.value(path);
         } else if (path.count('/') != 2) {  // e.g. /favicon.ico
             status = "404 Not Found";
             body = "not found";
