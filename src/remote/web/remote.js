@@ -1,6 +1,42 @@
 const $ = id => document.getElementById(id);
 const KEY = "240mp-code";
-let code = localStorage.getItem(KEY) || "";
+let code = localStorage.getItem(KEY) || "";   // the long token, received when pairing
+
+// The six code boxes behave like one field
+const boxes = [...document.querySelectorAll("#code input")];
+
+function clearCode() {
+  boxes.forEach(b => b.value = "");
+}
+
+// Put typed or pasted characters into the boxes, starting at box i
+function fillCode(i, text) {
+  const chars = text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  boxes[i].value = "";
+  if (!chars) return;
+  if (chars.length >= boxes.length) i = 0;           // a whole code was pasted
+  for (const c of chars) {
+    if (i === boxes.length) break;
+    boxes[i++].value = c;
+  }
+  boxes[Math.min(i, boxes.length - 1)].focus();      // move on to the next box
+}
+
+boxes.forEach((box, i) => {
+  box.onfocus = () => box.select();                  // typing replaces what's there
+  box.oninput = () => fillCode(i, box.value);
+  box.onpaste = e => {
+    e.preventDefault();
+    fillCode(i, e.clipboardData.getData("text"));
+  };
+  box.onkeydown = e => {
+    if (e.key === "Backspace" && !box.value && i > 0) {   // empty: step back and erase
+      e.preventDefault();
+      boxes[i - 1].value = "";
+      boxes[i - 1].focus();
+    }
+  };
+});
 
 const STATES = { ok: "connected", busy: "connecting", off: "disconnected", idle: "unpaired" };
 function setStatus(state) {
@@ -34,7 +70,7 @@ async function send(action) {
 function forget(message) {
   code = "";
   localStorage.removeItem(KEY);
-  $("code").value = "";
+  clearCode();
   show("pair", message);
 }
 
@@ -45,34 +81,46 @@ async function connect() {
     localStorage.setItem(KEY, code);
     show("remote");
   } else if (result === "wrong") {
-    forget("That code didn't match. Check the TV and try again.");
+    forget("This phone needs to pair again.");
   } else {
     show("offline");
   }
 }
 
+// Trade the 6-character code on the TV for the long token
+async function pair(shortCode) {
+  setStatus("busy");
+  try {
+    const r = await fetch("/pair/" + encodeURIComponent(shortCode),
+                          { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    if (r.ok) {
+      code = await r.text();
+      localStorage.setItem(KEY, code);
+      clearCode();
+      show("remote");
+    } else if (r.status === 403) {
+      show("pair", "Open Settings > Network Remote on the TV, then try again.");
+    } else {
+      show("pair", "That code didn't match. Check the TV and try again.");
+    }
+  } catch (e) {
+    show("pair", "Can't reach the TV. Check your network.");
+  }
+}
+
 $("pair").onsubmit = e => {
   e.preventDefault();
-  code = $("code").value.replace(/\s/g, "").toLowerCase();
-  if (!code) return show("pair", "Enter the code first.");
+  const shortCode = boxes.map(b => b.value).join("");
+  if (shortCode.length !== 6) return show("pair", "Enter the 6-character code.");
   show("pair");
-  connect();
+  pair(shortCode);
 };
 
 document.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
   const result = await send(b.dataset.a);
-  if (result === "wrong") forget("The code has changed. Enter the new one.");
+  if (result === "wrong") forget("This phone needs to pair again.");
   else if (result === "offline") show("offline");
 });
-
-// Some keyboards cover the page instead of resizing it (e.g. in full screen),
-// so scroll the field to the top once the keyboard has opened
-function revealCode() {
-  if (document.activeElement === $("code"))
-    $("code").parentElement.scrollIntoView({ block: "start", behavior: "smooth" });
-}
-$("code").addEventListener("focus", () => setTimeout(revealCode, 300));
-if (window.visualViewport) visualViewport.addEventListener("resize", revealCode);
 
 $("retry").onclick = connect;
 $("other").onclick = () => forget();
@@ -127,9 +175,9 @@ setInterval(async () => {
   const onRemote = !$("remote").hidden, onOffline = !$("offline").hidden;
   if (!onRemote && !onOffline) return;
   const result = await send("ping");
-  if (result === "wrong") forget("The code has changed. Enter the new one.");
+  if (result === "wrong") forget("This phone needs to pair again.");
   else if (result === "offline" && onRemote) show("offline");
   else if (result === "ok" && onOffline) show("remote");   // it came back
 }, 5000);
 
-if (code) { $("code").value = code; connect(); } else show("pair");
+if (code) connect(); else show("pair");

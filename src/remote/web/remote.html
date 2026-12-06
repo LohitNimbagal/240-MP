@@ -23,8 +23,16 @@
   <form id="pair" hidden>
     <div><h2>Pair with your TV</h2><p>On the TV, open Settings &gt; Network Remote.</p></div>
     <div class="stack">
-      <label for="code">Pairing code</label>
-      <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Type the code">
+      <label id="codeLabel">Pairing code</label>
+      <div class="code" id="code" role="group" aria-labelledby="codeLabel">
+        <input autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 1 of 6">
+        <input autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 2 of 6">
+        <input autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 3 of 6">
+        <span aria-hidden="true">-</span>
+        <input autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 4 of 6">
+        <input autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 5 of 6">
+        <input autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Character 6 of 6">
+      </div>
     </div>
     <button class="default">Connect</button>
   </form>

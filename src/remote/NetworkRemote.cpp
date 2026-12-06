@@ -31,12 +31,26 @@ QString NetworkRemote::address() const {
 }
 
 QString NetworkRemote::code() const {
-    return m_server.isListening() ? m_token : QString();
+    return m_server.isListening() ? m_pairingCode : QString();
 }
 
 void NetworkRemote::newCode() { 
     m_token = QString::number(QRandomGenerator::system()->generate64(), 36);
     m_appCore->save_setting(QString(), "network_remote_token", m_token);
+    emit addressChanged();
+}
+
+void NetworkRemote::startPairing() {
+    const QString letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    m_pairingCode.clear();
+    for (int i = 0; i < 6; ++i)
+        m_pairingCode += letters[QRandomGenerator::system()->bounded(letters.size())];
+    m_wrongTries = 0;
+    emit addressChanged();
+}
+
+void NetworkRemote::stopPairing() {
+    m_pairingCode.clear();
     emit addressChanged();
 }
 
@@ -91,6 +105,22 @@ void NetworkRemote::onNewConnection() {
             if (file.open(QIODevice::ReadOnly))
                 body = file.readAll();
             type = publicFiles.value(path);
+        } else if (path.startsWith("/pair/")) {
+            // Trade the short code on the TV for the long token
+            const QString guess = path.mid(6).toUpper();    // 6 = length of "/pair/"
+
+            if (m_pairingCode.isEmpty()) {
+                status = "403 Forbidden";                   // TV screen not open
+                body = "closed";
+            } else if (guess == m_pairingCode) {
+                body = m_token.toUtf8();
+                startPairing();                             // this code is used up
+            } else {
+                status = "401 Unauthorized";
+                body = "wrong";
+                if (++m_wrongTries >= 5)
+                    startPairing();                         // new code, tries reset
+            }
         } else if (path.count('/') != 2) {  // e.g. /favicon.ico
             status = "404 Not Found";
             body = "not found";

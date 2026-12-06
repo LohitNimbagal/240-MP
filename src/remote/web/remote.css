@@ -59,7 +59,7 @@ section, form {
   gap: 16px;
 }
 /* Keep the pairing field near the top, clear of the on-screen keyboard */
-#pair { justify-content: flex-start; padding-top: 24px; padding-bottom: 70vh; } /* room to scroll */
+#pair { justify-content: flex-start; padding-top: 24px; }
 h1, h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 h2, p { text-align: center; }
 p { margin: 0; color: var(--muted-foreground); }
@@ -79,17 +79,22 @@ header { display: flex; align-items: center; gap: 4px; min-height: 44px; }
 #msg:empty { display: none; }
 
 /* ---------- Controls ---------- */
-input {
-  width: 100%;
-  height: 48px;
-  padding: 0 20px;
+/* Pairing code: six boxes, split 3 - 3 */
+.code { display: flex; align-items: center; gap: 6px; }
+.code span { color: var(--muted-foreground); font-size: 20px; }
+.code input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0;
   color: inherit;
-  font: 16px ui-monospace, monospace;
+  font: 20px ui-monospace, monospace;
+  text-align: center;
+  text-transform: uppercase;
   background: transparent;
   border: 1px solid var(--input);
-  border-radius: 999px;
+  border-radius: 10px;
 }
-input::placeholder { color: var(--muted-foreground); font: 14px system-ui, sans-serif; }
 
 button {
   display: inline-flex;

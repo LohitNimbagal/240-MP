@@ -16,8 +16,9 @@ public:
     QString address() const;
     QString code() const;
     Q_INVOKABLE void newCode();
-   
 
+    Q_INVOKABLE void startPairing();
+    Q_INVOKABLE void stopPairing();
 
 private:
     void onNewConnection();
@@ -28,6 +29,9 @@ private:
     AppCore *m_appCore;
     QTcpServer m_server;
     QString m_token;
+
+    QString m_pairingCode;     // empty = pairing closed
+    int m_wrongTries = 0;
 
 signals:
     void addressChanged();

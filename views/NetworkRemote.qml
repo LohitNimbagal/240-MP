@@ -26,9 +26,11 @@ FocusScope {
     }
 
     Component.onCompleted: {
+        networkRemote.startPairing()
         remoteEnabled = appCore.get_setting("", "network_remote") === "On"
         row.forceActiveFocus()
     }
+    Component.onDestruction: networkRemote.stopPairing()
 
     // Header
     AppBar {
