@@ -79,12 +79,14 @@ void NetworkRemote::onNewConnection() {
             QFile page(":/networkremote/remote.html");
             if (page.open(QIODevice::ReadOnly))
                 body = page.readAll();
-        } else if (path == "/manifest.webmanifest" || path == "/icon-192.png" || path == "/icon-512.png") {
-            // Fixed list of public files, needed for "Add to Home screen"
+        } else if (path == "/manifest.webmanifest" || path == "/icon-192.png" || path == "/icon-512.png"
+                  ) {
+            // Fixed list of public files used by the page
             QFile file(":/networkremote" + path);
             if (file.open(QIODevice::ReadOnly))
                 body = file.readAll();
-            type = path.endsWith(".png") ? "image/png" : "application/manifest+json";
+            type = path.endsWith(".png") ? "image/png"
+                                         : "application/manifest+json";
         } else if (path.count('/') != 2) {  // e.g. /favicon.ico
             status = "404 Not Found";
             body = "not found";

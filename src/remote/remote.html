@@ -5,61 +5,162 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<meta name="theme-color" content="#101018">
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
+/* Tokens follow shadcn/ui (zinc). Spacing is in steps of 4px. */
+:root{color-scheme:dark;--busy:#f59e0b;--background:#000;--foreground:#fafafa;--card:#18181b;--muted:#27272a;--muted-foreground:#a1a1aa;
+  --border:#27272a;--input:#3f3f46;--primary:#fafafa;--primary-foreground:#18181b;--destructive:#f87171;--ring:#71717a;--radius:999px}
+:root[data-theme=light]{color-scheme:light;--busy:#b45309;--background:#fff;--foreground:#09090b;--card:#fff;--muted:#f4f4f5;--muted-foreground:#71717a;
+  --border:#e4e4e7;--input:#d4d4d8;--primary:#18181b;--primary-foreground:#fafafa;--destructive:#dc2626;--ring:#a1a1aa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html{background:#101018;overflow:auto}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;background:#101018;color:#eee;font:18px monospace}
-main{width:100%;max-width:420px;padding:24px;display:flex;flex-direction:column;gap:16px}
-h1{margin:0;text-align:center;letter-spacing:4px}
-p{margin:0;text-align:center;color:#999}
-#msg{color:#ffb454;min-height:1.4em}
-input,button{font:inherit;color:inherit;border:2px solid #444;border-radius:12px;background:#1d1d2a;padding:16px}
-input{width:100%;text-align:center;letter-spacing:2px}
-button{touch-action:manipulation;user-select:none}
-button:active{background:#3a3a55}
-form,#remote{display:flex;flex-direction:column;gap:16px}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:88px;gap:10px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.row button{height:72px}
-.link{border:0;background:none;color:#999;text-decoration:underline}
+html{background:var(--background)}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;background:var(--background);color:var(--foreground);font:14px/1.5 system-ui,sans-serif}
+main{width:100%;max-width:384px;padding:16px 24px 32px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;gap:4px;min-height:44px}
+.title{flex:1;display:flex;align-items:center;gap:12px}
+/* Connection status as a device readout: [ connected ] */
+.badge{font:13px ui-monospace,monospace;color:var(--muted-foreground)}
+.badge::before{content:"[ "}
+.badge::after{content:" ]"}
+.badge[data-state=busy]{color:var(--busy)}
+.badge[data-state=off]{color:var(--destructive)}
+
+h1{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+p{margin:0;color:var(--muted-foreground)}
+section,form{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px}
+#msg{color:var(--destructive);text-align:center}
+#msg:empty{display:none}
+/* A plain group of content, no box around it */
+.group{display:flex;flex-direction:column;gap:16px}
+.group h2,.group p{text-align:center}
+.stack{display:flex;flex-direction:column;gap:8px}
+label{font-weight:500}
+input{width:100%;height:48px;padding:0 20px;color:inherit;background:transparent;border:1px solid var(--input);border-radius:var(--radius);font:16px ui-monospace,monospace}
+input::placeholder{color:var(--muted-foreground);font-family:system-ui,sans-serif;font-size:14px}
+/* Button variants: default, outline, ghost, destructive */
+button{height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:500 14px system-ui,sans-serif;border:1px solid transparent;border-radius:var(--radius);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .15s,transform .1s}
+.default{background:var(--muted);color:var(--foreground)}
+.link{background:transparent;color:var(--muted-foreground);text-decoration:underline;text-underline-offset:4px}
+.link:active{color:var(--foreground)}
+.outline{background:transparent;color:var(--foreground);border-color:var(--input)}
+.ghost{background:transparent;color:var(--foreground)}
+.destructive{background:transparent;color:var(--destructive);border-color:var(--input)}
+.outline:active,.ghost:active,.destructive:active{background:var(--muted)}
+button:active{transform:scale(.97)}
+.default:active{opacity:.85}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.icon{width:44px;padding:0}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Theme choice: a segmented control, so all options are visible */
+.segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:var(--muted);border-radius:var(--radius)}
+.segmented button{height:36px;background:transparent;color:var(--muted-foreground);border-radius:calc(var(--radius) - 4px)}
+.segmented button[aria-pressed=true]{background:var(--background);color:var(--foreground);box-shadow:0 1px 3px #0003}
+/* Remote controls: one wheel, two pills */
+.dpad{position:relative;align-self:center;width:min(100%,288px);aspect-ratio:1;border-radius:50%;background:var(--card);border:1px solid var(--border)}
+.dpad button{position:absolute;width:30%;height:30%;padding:0;border-radius:50%;background:transparent;color:var(--foreground)}
+.dpad button:active{background:var(--muted)}
+.dpad .ok{left:30%;top:30%;width:40%;height:40%;font-size:22px;font-weight:600;background:var(--primary);color:var(--primary-foreground)}
+.dpad .ok:active{background:var(--primary);opacity:.8}
+.up{top:1%;left:35%}.down{bottom:1%;left:35%}.left{left:1%;top:35%}.right{right:1%;top:35%}
+.dpad svg,.row svg{width:28px;height:28px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:40px}
+.row button{height:72px;flex-direction:column;gap:4px;font-size:11px;white-space:nowrap;background:var(--card);border-color:var(--border);color:var(--foreground)}
+.row button:active{background:var(--muted)}
 </style>
 <main>
-  <h1>240-MP</h1>
+  <header>
+    <div class="title">
+      <h1>240-MP</h1>
+      <span class="badge" id="badge" data-state="idle" role="status"><span id="state">unpaired</span></span>
+    </div>
+    <button class="ghost icon" id="full" aria-label="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button class="ghost icon" id="menuButton" aria-label="Menu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
   <p id="msg" role="status"></p>
 
   <form id="pair" hidden>
-    <p>Enter the pairing code shown on your TV<br>(Settings &gt; Network Remote)</p>
-    <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="pairing code" aria-label="Pairing code">
-    <button>Connect</button>
+    <div class="group">
+      <div><h2>Pair with your TV</h2><p>On the TV, open Settings &gt; Network Remote.</p></div>
+      <div class="stack">
+        <label for="code">Pairing code</label>
+        <input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Type the code">
+      </div>
+      <button class="default">Connect</button>
+    </div>
   </form>
 
-  <div id="remote" hidden>
-    <div class="pad">
-      <span></span><button data-a="up" aria-label="Up">&#9650;</button><span></span>
-      <button data-a="left" aria-label="Left">&#9664;&#xFE0E;</button><button data-a="select">OK</button><button data-a="right" aria-label="Right">&#9654;&#xFE0E;</button>
-      <span></span><button data-a="down" aria-label="Down">&#9660;</button><span></span>
+  <section id="remote" hidden>
+    <div class="dpad">
+      <button class="up" data-a="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="left" data-a="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="ok" data-a="select">OK</button>
+      <button class="right" data-a="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="down" data-a="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
     <div class="row">
-      <button data-a="back">Back</button>
-      <button data-a="playpause">Play / Pause</button>
+      <button data-a="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h11a5 5 0 0 1 0 10"/></svg>Back</button>
+      <button data-a="playpause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l8 7-8 7zM17 5v14M21 5v14"/></svg>Play / Pause</button>
     </div>
-    <button class="link" id="full" hidden>Full screen</button>
-    <button class="link" id="forget">Disconnect this phone</button>
-  </div>
+  </section>
+
+  <section id="offline" hidden>
+    <div class="group">
+      <div><h2>Can't reach the TV</h2><p>Check that you're on the same network and Network Remote is on.</p></div>
+      <div class="stack">
+        <button class="default" id="retry">Try again</button>
+        <button class="link" id="other">Use a different code</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="menu" hidden>
+    <div class="group">
+      <h2>Settings</h2>
+      <div class="stack">
+        <label id="themeLabel">Theme</label>
+        <div class="segmented" role="group" aria-labelledby="themeLabel">
+          <button data-mode="auto">Auto</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button>
+        </div>
+      </div>
+      <button class="destructive" id="forget">Disconnect this phone</button>
+      <button class="link" id="close">Back to remote</button>
+    </div>
+  </section>
+
+  <section id="confirm" hidden>
+    <div class="group" role="alertdialog" aria-labelledby="confirmTitle">
+      <div><h2 id="confirmTitle">Disconnect this phone?</h2><p>You'll need the pairing code to connect again.</p></div>
+      <div class="stack">
+        <button class="destructive" id="yes">Disconnect</button>
+        <button class="link" id="no">Cancel</button>
+      </div>
+    </div>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "240mp-code";
 let code = localStorage.getItem(KEY) || "";
 
-function show(paired, message) {
-  $("pair").hidden = paired;
-  $("remote").hidden = !paired;
+const STATES = { ok: "connected", busy: "connecting", off: "disconnected", idle: "unpaired" };
+function setStatus(state) {
+  $("badge").dataset.state = state;
+  $("state").textContent = STATES[state];
+}
+
+// Exactly one screen is visible at a time
+function show(screen, message) {
+  for (const id of ["pair", "remote", "offline", "menu", "confirm"]) $(id).hidden = id !== screen;
+  $("menuButton").hidden = screen !== "remote";
+  $("full").hidden = screen !== "remote" || !document.documentElement.requestFullscreen;
   $("msg").textContent = message || "";
+  if (screen === "pair") setStatus("idle");
+  if (screen === "remote") setStatus("ok");
+  if (screen === "offline") setStatus("off");
 }
 
 // Returns "ok", "wrong" (the TV rejected the code) or "offline"
@@ -78,28 +179,27 @@ function forget(message) {
   code = "";
   localStorage.removeItem(KEY);
   $("code").value = "";
-  show(false, message);
+  show("pair", message);
 }
 
-const OFFLINE = "Can't reach the TV. Check the Wi-Fi and that Network Remote is on.";
-
 async function connect() {
+  setStatus("busy");
   const result = await send("ping");
   if (result === "ok") {
     localStorage.setItem(KEY, code);
-    show(true);
+    show("remote");
   } else if (result === "wrong") {
     forget("That code didn't match. Check the TV and try again.");
   } else {
-    show(false, OFFLINE);
+    show("offline");
   }
 }
 
 $("pair").onsubmit = e => {
   e.preventDefault();
   code = $("code").value.replace(/\s/g, "").toLowerCase();
-  if (!code) return show(false, "Enter the code first.");
-  show(false, "Connecting...");
+  if (!code) return show("pair", "Enter the code first.");
+  show("pair");
   connect();
 };
 
@@ -107,21 +207,64 @@ document.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
   if (navigator.vibrate) navigator.vibrate(15);
   const result = await send(b.dataset.a);
   if (result === "wrong") forget("The code has changed. Enter the new one.");
-  else show(true, result === "ok" ? "" : OFFLINE);
+  else if (result === "offline") show("offline");
 });
 
-$("forget").onclick = () => forget();
+$("retry").onclick = connect;
+$("other").onclick = () => forget();
+
+// Disconnect is two steps away from the remote, so it can't be hit by accident
+$("menuButton").onclick = () => show("menu");
+$("close").onclick = () => show("remote");
+$("forget").onclick = () => show("confirm");
+$("no").onclick = () => show("menu");
+$("yes").onclick = () => forget();
+
+// Theme: "auto" follows the phone's setting; the choice is saved on this phone
+const THEME_KEY = "240mp-theme";
+const MODES = ["auto", "light", "dark"];
+const phoneLight = matchMedia("(prefers-color-scheme: light)");
+let mode = localStorage.getItem(THEME_KEY);
+if (!MODES.includes(mode)) mode = "auto";
+
+function applyTheme() {
+  const theme = mode === "auto" ? (phoneLight.matches ? "light" : "dark") : mode;
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#ffffff" : "#000000";
+  for (const b of document.querySelectorAll("[data-mode]"))
+    b.setAttribute("aria-pressed", b.dataset.mode === mode);
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  localStorage.setItem(THEME_KEY, mode);
+  applyTheme();
+});
+phoneLight.addEventListener("change", applyTheme);
+applyTheme();
 
 // Browsers only allow full screen after a tap. iPhone Safari has no support,
 // so the button stays hidden there (use Add to Home Screen instead).
 const root = document.documentElement;
 if (root.requestFullscreen) {
-  $("full").hidden = false;
   $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen()
                                                        : root.requestFullscreen();
-  document.onfullscreenchange = () =>
-    $("full").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
+  document.onfullscreenchange = () => {
+    const on = !!document.fullscreenElement;
+    $("full").setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
+    $("full").querySelector("path").setAttribute("d", on ? "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" : "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
+  };
 }
 
-if (code) { $("code").value = code; connect(); } else show(false);
+// Check the TV every few seconds, so the badge is honest without pressing anything
+setInterval(async () => {
+  if (document.hidden || !code) return;
+  const onRemote = !$("remote").hidden, onOffline = !$("offline").hidden;
+  if (!onRemote && !onOffline) return;
+  const result = await send("ping");
+  if (result === "wrong") forget("The code has changed. Enter the new one.");
+  else if (result === "offline" && onRemote) show("offline");
+  else if (result === "ok" && onOffline) show("remote");   // it came back
+}, 5000);
+
+if (code) { $("code").value = code; connect(); } else show("pair");
 </script>
