@@ -12,6 +12,7 @@ jobs:
   # ──────────────────────────────────────────────────────────────────────────────
   build-macos-arm64:
     name: macOS arm64
+    if: false  # fork has no Apple signing secrets
     # Pinned: macos-latest now resolves to the macOS 26 image, whose SDK dropped
     # the AGL framework that Qt 6.7 still links ("ld: framework 'AGL' not
     # found"). Unpin only after bumping Qt to a release that supports the new
@@ -314,7 +315,7 @@ jobs:
   # ──────────────────────────────────────────────────────────────────────────────
   release:
     name: Publish Release
-    needs: [build-macos-arm64, build-linux-arm64, build-linux-x86_64]
+    needs: [build-linux-arm64, build-linux-x86_64]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -334,7 +335,7 @@ jobs:
       - name: Generate checksums
         run: |
           cd artifacts
-          sha256sum dmg-arm64/*.dmg tarball-linux-arm64/*.tar.gz appimage-linux-x86_64/*.AppImage \
+          sha256sum tarball-linux-arm64/*.tar.gz appimage-linux-x86_64/*.AppImage \
             | sed 's|  .*/|  |' > SHA256SUMS
 
       - name: Publish
@@ -345,7 +346,6 @@ jobs:
           draft: false
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
           files: |
-            artifacts/dmg-arm64/*.dmg
             artifacts/tarball-linux-arm64/*.tar.gz
             artifacts/appimage-linux-x86_64/*.AppImage
             artifacts/SHA256SUMS
