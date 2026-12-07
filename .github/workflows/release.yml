@@ -212,6 +212,7 @@ jobs:
   # ──────────────────────────────────────────────────────────────────────────────
   build-linux-x86_64:
     name: Linux x86_64 (AppImage)
+    if: false  # fork is Pi-only
     runs-on: ubuntu-24.04
 
     steps:
@@ -315,7 +316,7 @@ jobs:
   # ──────────────────────────────────────────────────────────────────────────────
   release:
     name: Publish Release
-    needs: [build-linux-arm64, build-linux-x86_64]
+    needs: [build-linux-arm64]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -335,7 +336,7 @@ jobs:
       - name: Generate checksums
         run: |
           cd artifacts
-          sha256sum tarball-linux-arm64/*.tar.gz appimage-linux-x86_64/*.AppImage \
+          sha256sum tarball-linux-arm64/*.tar.gz \
             | sed 's|  .*/|  |' > SHA256SUMS
 
       - name: Publish
@@ -347,17 +348,12 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') }}
           files: |
             artifacts/tarball-linux-arm64/*.tar.gz
-            artifacts/appimage-linux-x86_64/*.AppImage
             artifacts/SHA256SUMS
             scripts/install.sh
             scripts/setup-nfc-reader.sh
           body: |
             Install:
             - Raspberry Pi OS Trixie (arm64): Please follow [these instructions](INSTALL.md#on-a-raspberry-pi)
-            - macOS (Apple Silicon): Download the `.dmg`, open and move 240mp.app to your applications folder
-            - Steam Deck / Linux (x86_64): Download `240-MP-linux-x86_64.AppImage`, make it executable (`chmod +x`), and run it. See [these instructions](INSTALL.md#on-a-steam-deck--linux-x86_64)
 
             Update:
             - Raspberry Pi OS Trixie (arm64): Use the in-app updater or follow [these instructions](INSTALL.md#update)
-            - macOS (Apple Silicon): Use the in-app updater or download the `.dmg`, open and move 240mp.app to your applications folder
-            - Steam Deck / Linux (x86_64): Use the in-app updater (it swaps the AppImage in place) or download the latest `240-MP-linux-x86_64.AppImage` and replace your copy
